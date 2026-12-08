@@ -1,32 +1,23 @@
-# Telas Harturo
+# Tapicería Harturo · borrador de Cast
 
-Catálogo online de telas de tapicería de **Harturo Tapicería** (Montevideo).
+Web, sistema del taller y evaluación para Tapicería Harturo.
 
-![Catálogo de telas](./docs/captura.jpg)
-
-
-Sitio estático: un solo `index.html` sin dependencias ni build. Se publica tal cual.
-
-## Contenido
-
-20 telas, cada una con dos fotos: la textura en detalle y la carta de colores completa.
-Las imágenes salen del catálogo original de Canva, extraídas en su resolución nativa y
-convertidas a WebP en tres tamaños:
-
-| sufijo | ancho | para qué |
+| Carpeta | Qué es | Se ve en |
 |---|---|---|
-| `-tira` | 220 px | tira en movimiento de la portada y navegación de la ficha |
-| `-thumb` | 700 px | grilla y foto grande de la portada |
-| `-color` | 700 px | carta de colores al pasar el mouse en la grilla |
-| `-textura` / `-carta` | 950 px | ficha a pantalla completa |
+| `web/` | Sitio público: cotizador, catálogo de 22 telas, probador 3D, antes y después | https://harturo-borrador.pages.dev |
+| `sistema/` | Demo del sistema del taller (usuario `admin`, clave `admin`; datos de ejemplo en el navegador) | /sistema |
+| `evaluacion/` | Evaluación en PDF (`evaluacion.html` → `evaluacion-harturo.pdf` con Chrome headless) | /evaluacion.pdf |
 
-`titulo.webp` es el tejido Dracco, que rellena las letras del título.
+## Publicar
 
-## Editar el catálogo
+Cada push a `main` se publica solo en Cloudflare Pages (`.github/workflows/deploy.yml`).
+Necesita el secreto `CLOUDFLARE_API_TOKEN` en el repo (token de Cloudflare con permiso *Cloudflare Pages: Edit*).
 
-Las telas están en el array `TELAS` dentro de `index.html`. Cada entrada necesita su
-`slug`, `nombre` y `desc`, más las imágenes correspondientes en `img/`.
+A mano: `./publicar.sh` (o `./publicar.sh local` para solo armar `dist/`).
 
-## Contacto del negocio
+## Probador 3D
 
-099 005 220 · [@tapiceriaharturo](https://www.instagram.com/tapiceriaharturo/)
+El sillón se viste con un recorte real de la foto de cada tela (`web/img/telas/<tela>-textura.webp`),
+sin teñir nada: se busca una zona pareja de la franja elegida, se le quita el degradado de luz,
+se empalma sin costura y se arma un mosaico al azar a escala real (~6,4 mosaicos por metro).
+El catálogo anterior (tema oscuro) queda en la historia de git.
