@@ -58,7 +58,7 @@ section{padding:110px 0;position:relative;scroll-margin-top:60px}
 .borrador b{color:#f0b89e;font-weight:600}
 
 /* Navegación */
-.nav{position:sticky;top:0;z-index:40;background:rgba(244,237,229,.82);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
+.nav{position:sticky;top:0;z-index:40;background:rgba(244,237,229,.97);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
 .nav.sombra{border-color:var(--linea);box-shadow:0 10px 30px -24px rgba(0,0,0,.4)}
 .nav .ancho{display:flex;align-items:center;justify-content:space-between;height:76px;gap:20px}
 .nav .logo img{height:44px;width:auto}
@@ -73,7 +73,7 @@ section{padding:110px 0;position:relative;scroll-margin-top:60px}
 
 /* Hero */
 .hero{padding:56px 0 90px;overflow:hidden}
-.hero::before{content:'';position:absolute;inset:0;background:url(img/lino.webp) center/cover;opacity:.55;mix-blend-mode:multiply;pointer-events:none}
+.hero::before{content:'';position:absolute;inset:0;background:url(img/lino.webp) center/cover;opacity:.32;pointer-events:none;transform:translateZ(0)}
 .hero .ancho{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;position:relative}
 .hero h1{font-size:clamp(3rem,7.2vw,6.1rem);margin:20px 0 24px}
 .hero h1 .linea{display:block;overflow:hidden}
@@ -1018,14 +1018,14 @@ const probador = (() => {
     if (listo || iniciando) return; iniciando = true;
     try { await cargarThree(); } catch (e){ $('cargando').textContent = 'No se pudo cargar el 3D'; return; }
     renderizador = new THREE.WebGLRenderer({canvas: $('escena'), antialias: true, alpha: true});
-    renderizador.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    renderizador.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
     renderizador.outputEncoding = THREE.sRGBEncoding;
     renderizador.shadowMap.enabled = true; renderizador.shadowMap.type = THREE.PCFSoftShadowMap;
     escena3d = new THREE.Scene();
     camara = new THREE.PerspectiveCamera(34, 4/3, 0.1, 100); ubicarCamara();
     escena3d.add(new THREE.HemisphereLight(0xffffff, 0x8a807a, 0.58));
     const clave = new THREE.DirectionalLight(0xffffff, 0.72);
-    clave.position.set(2.6, 4.2, 2.8); clave.castShadow = true; clave.shadow.mapSize.set(1024, 1024);
+    clave.position.set(2.6, 4.2, 2.8); clave.castShadow = true; clave.shadow.mapSize.set(512, 512);
     Object.assign(clave.shadow.camera, {near: 1, far: 14, left: -3, right: 3, top: 3, bottom: -3}); clave.shadow.bias = -0.0012;
     escena3d.add(clave);
     const relleno = new THREE.DirectionalLight(0xffffff, 0.22); relleno.position.set(-3.4, 1.8, -1.6); escena3d.add(relleno);
@@ -1036,8 +1036,12 @@ const probador = (() => {
     grupo = armarObjeto(objeto); escena3d.add(grupo);
     if (cerca) ponerCerca(true);
     listo = true; $('cargando').hidden = true; $('pista-3d').hidden = false;
-    ajustar(); ponerTela(telaIdx); animar();
+    ajustar(); ponerTela(telaIdx); arrancar();
   }
+  let visible = false, corriendo = false;
+  const arrancar = () => { if (listo && visible && !document.hidden && !corriendo){ corriendo = true; requestAnimationFrame(animar); } };
+  new IntersectionObserver(e => { visible = e.some(x => x.isIntersecting); arrancar(); }).observe(caja);
+  document.addEventListener('visibilitychange', arrancar);
   let cerca = false;
   function ponerCerca(v){
     cerca = v; $('de-cerca').setAttribute('aria-pressed', v);
@@ -1061,6 +1065,7 @@ const probador = (() => {
     renderizador.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix();
   }
   function animar(){
+    if (!visible || document.hidden){ corriendo = false; return; }
     requestAnimationFrame(animar);
     if (!listo) return;
     if (girarSolo && !arrastrando) giroY += 0.0032;
@@ -1083,13 +1088,13 @@ const probador = (() => {
   const lado = () => Math.round(Math.min(fotoW, fotoH) * 0.085);
   function buscarZona(rgb, cerca){
     // la zona de la foto cuyo color medio está más cerca y que es más pareja (sin bordes entre muestras)
-    const L = lado(), paso = Math.max(3, Math.round(L / (cerca ? 6 : 3))); let mejor = null;
+    const L = lado(), paso = Math.max(3, Math.round(L / (cerca ? 5 : 2.5))); let mejor = null;
     const x0 = cerca ? Math.max(0, Math.round(cerca.x - L * 1.4)) : 0, x1 = cerca ? Math.min(fotoW - L, Math.round(cerca.x + L * 0.4)) : fotoW - L;
     const y0 = cerca ? Math.max(0, Math.round(cerca.y - L * 1.4)) : 0, y1 = cerca ? Math.min(fotoH - L, Math.round(cerca.y + L * 0.4)) : fotoH - L;
     for (let y = y0; y <= y1; y += paso) for (let x = x0; x <= x1; x += paso){
       // medias por tercios (arriba/medio/abajo e izquierda/centro/derecha): un pliegue o borde entre muestras da un escalón
       let sr = 0, sg = 0, sb = 0, sq = 0, n = 0; const fil = [[0,0,0,0],[0,0,0,0],[0,0,0,0]], col = [[0,0,0,0],[0,0,0,0],[0,0,0,0]];
-      for (let yy = y; yy < y + L; yy += 2) for (let xx = x; xx < x + L; xx += 2){
+      for (let yy = y; yy < y + L; yy += 4) for (let xx = x; xx < x + L; xx += 4){
         const k = (yy * fotoW + xx) * 4, r = fotoDatos[k], g = fotoDatos[k+1], b = fotoDatos[k+2];
         sr += r; sg += g; sb += b; sq += r*r + g*g + b*b; n++;
         const f = fil[Math.min(2, (3 * (yy - y) / L) | 0)], c = col[Math.min(2, (3 * (xx - x) / L) | 0)];
@@ -1191,6 +1196,7 @@ const probador = (() => {
         matTela.needsUpdate = true;
       });
     }
+    if (!listo){ if (cols.length && !conDibujo) $('gotero').style.background = `rgb(${cols[0].join(',')})`; return; }
     if (!conDibujo && cols.length){ if (mantenerColor && ultimo) usarZona(ultimo.x, ultimo.y, ultimo.chip); else aplicarColor(...cols[0]); }
     if (conDibujo) $('color-actual').textContent = '';
   }
